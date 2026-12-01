@@ -1,0 +1,3154 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>业绩分析仪表盘 · 截止 2026年8月31日</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+  /* Header */
+  .header { background: #CDDAC4; padding: 28px 40px; color: #2C3A24; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #B9C9AE; }
+  .header h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; color: #2C3A24; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-logo { height: 64px; width: auto; display: block; }
+  .header .subtitle { font-size: 13px; color: #55654B; margin-top: 4px; }
+  .header .date-badge { background: rgba(255,255,255,0.62); border: 1px solid rgba(44,58,36,0.22); border-radius: 20px; padding: 6px 16px; font-size: 13px; color: #2C3A24; }
+
+  /* Nav Tabs */
+  .nav { background: #fff; border-bottom: 2px solid #e8ecf0; padding: 0 40px; display: flex; gap: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100; }
+  .nav-tab { padding: 16px 24px; font-size: 14px; cursor: pointer; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; white-space: nowrap; }
+  .nav-tab:hover { color: #3b82f6; }
+  .nav-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; font-weight: 600; }
+
+  /* Sections */
+  .section { display: none; padding: 32px 40px; }
+  .section.active { display: block; }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 32px; }
+  .kpi-card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-left: 4px solid; }
+  .kpi-card.blue { border-color: #3b82f6; }
+  .kpi-card.green { border-color: #10b981; }
+  .kpi-card.purple { border-color: #8b5cf6; }
+  .kpi-card.orange { border-color: #f59e0b; }
+  .kpi-label { font-size: 13px; color: #64748b; margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: #1e293b; }
+  .kpi-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+  /* Chart Cards */
+  .chart-card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px; }
+  .chart-title { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .chart-title::before { content: ''; display: inline-block; width: 4px; height: 18px; background: #3b82f6; border-radius: 2px; }
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 360px; }
+
+  /* Two-col */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+
+  /* 往月环比 */
+  .monthly-intro { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 20px; margin-bottom:24px; font-size:14px; color:#475569; line-height:1.7; }
+  .monthly-intro b { color:#1e293b; }
+  .mom-method { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 16px; margin-bottom:20px; font-size:13px; color:#1e40af; line-height:1.6; }
+  .mom-method b { color:#1d4ed8; }
+  .muted { color:#94a3b8; font-size:12px; }
+
+  /* 逐门店对比卡片 */
+  .mstore-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px 24px; margin-bottom:22px; box-shadow:0 1px 8px rgba(0,0,0,0.04); }
+  .mstore-head { font-size:18px; font-weight:700; color:#1e293b; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .mstore-tag { font-size:12px; font-weight:500; color:#64748b; background:#f1f5f9; padding:3px 10px; border-radius:10px; }
+  .mstore-grid { display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start; }
+  .mstore-grid .full-width { grid-column: 1 / -1; }
+  .mblock { min-width:0; }
+  .mb-title { font-size:14px; font-weight:600; color:#334155; margin-bottom:12px; }
+
+  /* 子弹图（达标率：外框=目标100%，内柱=实际%） */
+  .bullet-chart { padding: 4px 0; }
+  .bullet-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .bullet-label { font-size:13px; font-weight:600; color:#475569; min-width:70px; text-align:right; }
+  .bullet-track { flex:1; position:relative; height:42px; background:#f1f5f9; border-radius:8px; border:1.5px solid #e2e8f0; }
+  .bullet-fill { position:absolute; bottom:0; left:0; height:100%; border-radius:6px; transition:width .4s ease; display:flex; align-items:center; justify-content:flex-end; padding-right:8px; }
+  .bullet-fill.ok { background:linear-gradient(90deg, #84cc16, #22c55e); }
+  .bullet-fill.warn { background:linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bullet-fill.bad { background:linear-gradient(90deg, #ef4444, #f87171); }
+  .bullet-pct { font-size:15px; font-weight:700; white-space:nowrap; min-width:52px; text-align:right; }
+  .bullet-pct.ok { color:#16a34a; }
+  .bullet-pct.warn { color:#d97706; }
+  .bullet-pct.bad { color:#dc2626; }
+  /* 条内达标率数字：改用深色，避免白字压在浅色条上看不清 */
+  .bullet-fill-pct { font-size:13px; font-weight:800; white-space:nowrap; }
+  .bullet-fill-pct.ok { color:#14532d; }
+  .bullet-fill-pct.warn { color:#7c2d12; }
+  .bullet-fill-pct.bad { color:#7f1d1d; }
+  .bullet-target-line { position:absolute; top:-2px; right:0; width:2px; height:calc(100% + 4px); background:#94a3b8; border-radius:1px; }
+  .bullet-legend { display:flex; gap:16px; justify-content:center; font-size:12px; color:#64748b; margin-top:6px; }
+  .bullet-legend span { display:inline-flex; align-items:center; gap:4px; }
+  .bullet-legend i { display:inline-block; width:14px; height:10px; border-radius:3px; }
+
+  /* 多月份柱状图（纯HTML，支持6-12月） */
+  .mom-chart { display:flex; align-items:flex-end; gap:6px; height:200px; padding:42px 4px 24px 4px; position:relative; }
+  .mom-bar-col { flex:1; display:flex; flex-direction:column; align-items:center; min-width:0; position:relative; }
+  .mom-bar-outer { width:100%; height:150px; display:flex; align-items:flex-end; justify-content:center; }
+  .mom-bar-inner { width:70%; max-width:46px; background:linear-gradient(180deg,#60a5fa,#3b82f6); border-radius:5px 5px 2px 2px; transition:height .3s ease; display:flex; align-items:flex-start; justify-content:center; padding-top:4px; min-height:8px; position:relative; }
+  .mom-bar-val { font-size:12px; font-weight:700; color:#1e293b; white-space:nowrap; line-height:1.2; text-align:center; }
+  .mom-unit { font-size:9px; font-weight:600; color:#475569; margin-left:1px; }
+  .mom-bar-lbl { font-size:12px; color:#64748b; margin-top:4px; font-weight:500; white-space:nowrap; }
+  .mom-arrow { position:absolute;top:-38px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;z-index:2;padding:2px 5px;border-radius:5px;line-height:1.25;text-align:center; }
+  .mom-ratio { font-size:10px; font-weight:600; }
+  .mom-up { color:#16a34a; background:#f0fdf4; border:1px solid #bbf7d0; }
+  .mom-dn { color:#dc2626; background:#fef2f2; border:1px solid #fecaca; }
+  .mom-note { font-size:11px; color:#94a3b8; margin-top:8px; text-align:center; }
+  .cat-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .mom-empty { text-align:center; color:#94a3b8; padding:48px; font-size:14px; }
+  .mom-cards { display:flex; flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+  .mom-card { flex:1; min-width:180px; background:#fff; border-radius:12px; padding:16px 20px; box-shadow:0 2px 12px rgba(0,0,0,0.06); border-left:4px solid #3b82f6; }
+  .mom-card .mc-label { font-size:13px; color:#64748b; margin-bottom:6px; }
+  .mom-card .mc-value { font-size:22px; font-weight:700; color:#1e293b; }
+  .mom-card .mc-sub { font-size:12px; margin-top:4px; color:#64748b; }
+  .up { color:#10b981; font-weight:600; }
+  .down { color:#ef4444; font-weight:600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { background: #f8fafc; color: #64748b; font-weight: 600; padding: 12px 16px; text-align: left; border-bottom: 2px solid #e8ecf0; }
+  td { padding: 11px 16px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  tr:hover td { background: #f8fafc; }
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 700; }
+  .rank-1 { background: #fef3c7; color: #d97706; }
+  .rank-2 { background: #e2e8f0; color: #475569; }
+  .rank-3 { background: #fce7e7; color: #dc2626; }
+  .rank-n { background: #f1f5f9; color: #64748b; }
+  .amount { font-weight: 600; color: #0f766e; }
+
+  /* Store selector - 下拉框 */
+  .store-selector { display:flex; align-items:center; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .store-selector label { font-size:15px; font-weight:600; color:#334155; white-space:nowrap; }
+  .store-selector select { padding:10px 16px; border:2px solid #e2e8f0; border-radius:10px; background:#fff; font-size:14px; color:#1e293b; min-width:220px; cursor:pointer; outline:none; transition:border-color .2s; }
+  .store-selector select:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+  .store-selector .sel-hint { font-size:13px; color:#94a3b8; }
+
+  /* Mini bar */
+  .mini-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3b82f6, #8b5cf6); min-width: 4px; }
+  .bar-label { font-size: 12px; color: #64748b; white-space: nowrap; }
+
+  /* Cat pills */
+  .cat-pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .cat-门诊 { background: #dbeafe; color: #1d4ed8; }
+  .cat-化验 { background: #dcfce7; color: #166534; }
+  .cat-住院 { background: #fce7f3; color: #9d174d; }
+  .cat-手术 { background: #fef3c7; color: #92400e; }
+  .cat-CTMRI { background: #ede9fe; color: #5b21b6; }
+  .cat-X光 { background: #fff7ed; color: #c2410c; }
+  .cat-B超 { background: #cffafe; color: #0e7490; }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .donut-grid { grid-template-columns: repeat(2,1fr) !important; }
+    .section { padding: 20px 16px; }
+    .nav { padding: 0 16px; overflow-x: auto; }
+  }
+
+  /* Donut grid for store category breakdown */
+  .donut-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .donut-item { text-align: center; background: #f8fafc; border-radius: 14px; padding: 18px 12px 14px; }
+  .donut-item .donut-title { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+  .donut-item .donut-sub { font-size: 11px; color: #64748b; margin-bottom: 10px; }
+  .donut-item canvas { max-height: 170px; }
+
+  /* Password Gate */
+  .pw-overlay { position: fixed; inset: 0; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+  .pw-box { background: #fff; border-radius: 20px; padding: 48px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); width: 380px; max-width: 90vw; }
+  .pw-box h2 { font-size: 22px; color: #1e293b; margin-bottom: 8px; }
+  .pw-box p { font-size: 13px; color: #94a3b8; margin-bottom: 28px; }
+  .pw-box input { width: 100%; padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; text-align: center; outline: none; letter-spacing: 4px; transition: border-color 0.2s; }
+  .pw-box input:focus { border-color: #3b82f6; }
+  .pw-box .pw-btn { margin-top: 16px; width: 100%; padding: 14px; background: #3b82f6; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .pw-box .pw-btn:hover { background: #2563eb; }
+  .pw-error { color: #ef4444; font-size: 13px; margin-top: 12px; display: none; }
+
+  /* Data bar for achievement rate */
+  .rate-bar-cell { position: relative; min-width: 160px; }
+  .rate-bar-bg { position: relative; height: 26px; border-radius: 6px; background: #f1f5f9; overflow: hidden; }
+  .rate-bar-fill { position: absolute; top: 0; left: 0; height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+  .rate-bar-fill.green { background: linear-gradient(90deg, #10b981, #34d399); }
+  .rate-bar-fill.red { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .rate-bar-bg.track-green { background: #d1fae5; }
+  .rate-bar-bg.track-red { background: #fee2e2; }
+  .rate-bar-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 100%; font-size: 13px; font-weight: 700; color: #1e293b; }
+
+/* ==== 月份切换条（6-11月） ==== */
+.month-pick{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;}
+.month-pick .mp-label{font-size:13px;color:#e8f5ee;opacity:.85;margin-right:2px;}
+.month-pick .mp-btn{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;
+  color:#0f5132;background:rgba(255,255,255,.72);text-decoration:none;line-height:1.5;
+  border:1px solid rgba(255,255,255,.55);transition:all .15s;}
+.month-pick .mp-btn:hover{background:#fff;}
+.month-pick .mp-btn.on{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.18);}
+</style>
+</head>
+<body>
+
+<!-- 密码门禁 -->
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <h2>🔐 访问验证</h2>
+    <p>请输入访问密码以查看仪表盘</p>
+    <input type="password" id="pwInput" placeholder="请输入密码" autofocus>
+    <button class="pw-btn" id="pwBtn">验 证</button>
+    <div class="pw-error" id="pwError">密码错误，请重试</div>
+  </div>
+</div>
+
+<div id="mainContent" style="display:none;">
+
+<div class="header">
+  <div>
+    <div class="brand"><img class="brand-logo" src="data:image/png;base64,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" alt="logo"><h1>宠物医院业绩分析仪表盘</h1></div>
+    <div class="subtitle">数据范围：2026-08-01 至 2026-08-31 · 共 8 家门店</div>
+    <div class="month-pick" id="monthPick"><span class="mp-label">查看月份</span>
+    <a class="mp-btn" href="month_06.html">6月</a>
+    <a class="mp-btn" href="month_07.html">7月</a>
+    <a class="mp-btn on" href="month_08.html">8月</a>
+    <a class="mp-btn" href="month_09.html">9月</a>
+    <a class="mp-btn" href="month_10.html">10月</a>
+    <a class="mp-btn" href="month_11.html">11月</a>
+    </div>
+  </div>
+  <div class="date-badge">📅 整月 · 截止 2026年8月31日</div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="showTab('overview')">📊 总览</div>
+  <div class="nav-tab" onclick="showTab('store')">🏪 门店分析</div>
+  <div class="nav-tab" onclick="showTab('doctor')">👨‍⚕️ 开单人业绩数据</div>
+  <div class="nav-tab" onclick="showTab('case')">🩺 病例量分析</div>
+  <div class="nav-tab" onclick="showTab('doctorcase')">👩‍⚕️ 医生病例量</div>
+  <div class="nav-tab" onclick="showTab('monthly')">📈 往月环比</div>
+</div>
+
+<!-- ==================== TAB 1: 总览 ==================== -->
+<div id="tab-overview" class="section active">
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">总账单数</div>
+      <div class="kpi-value">32,400</div>
+      <div class="kpi-sub">条流水记录</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">总实收额</div>
+      <div class="kpi-value">¥355.7万</div>
+      <div class="kpi-sub">3556672.91 元</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">参与门店数</div>
+      <div class="kpi-value">8 家</div>
+      <div class="kpi-sub">店均 ¥44.5万</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">数据跨度</div>
+      <div class="kpi-value">31 天</div>
+      <div class="kpi-sub">8月1日 — 8月31日</div>
+    </div>
+  </div>
+
+  <!-- 门店总实收额排名（铺满） -->
+  <div class="chart-card">
+    <div class="chart-title">门店总实收额排名</div>
+    <div class="chart-wrap" style="height:420px;"><canvas id="storeRankBar"></canvas></div>
+  </div>
+
+  <!-- 8家分院各业绩分类收入占比（4x2圆环图） -->
+  <div class="chart-card">
+    <div class="chart-title">各分院业绩分类收入占比</div>
+    <div class="donut-grid" id="storeDonutGrid"></div>
+  </div>
+
+  <!-- 业绩达标率（8个圆环图） -->
+  <div class="chart-card">
+    <div class="chart-title">各门店业绩达标率（截止8.31）</div>
+    <div class="donut-grid" id="targetDonutGrid"></div>
+  </div>
+
+  <!-- 预估当月业绩（铺满） -->
+  <div class="chart-card">
+    <div class="chart-title" id="estTitle">预估当月业绩（当前业绩 ÷ 截止天数 × 当月天数）</div>
+    <div class="kpi-grid" id="estKpiGrid"></div>
+    <div class="est-note" id="estNote" style="margin-top:14px;padding:13px 16px;background:#f8fafc;border-left:4px solid #10b981;border-radius:8px;font-size:14px;color:#334155;line-height:1.7;"></div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead><tr><th>门店</th><th>当前业绩</th><th>预估当月业绩</th><th>月目标</th><th>预计达标率</th></tr></thead>
+        <tbody id="estBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: 门店分析 ==================== -->
+<div id="tab-store" class="section">
+  <div class="chart-card">
+    <div class="chart-title">门店总实收额排名（含业绩分类明细）</div>
+    <div class="table-wrap">
+      <table id="storeRankTable">
+        <thead>
+          <tr><th>排名</th><th>门店</th><th>总实收额</th><th>门诊</th><th>化验</th><th>住院</th><th>手术</th><th>CT/MRI</th><th>X光/助扶</th><th>B超</th></tr>
+        </thead>
+        <tbody id="storeRankBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">各门店业绩分类结构对比</div>
+    <div class="chart-wrap"><canvas id="storeCatStack" style="max-height:420px;"></canvas></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">各门店业绩分类占比（雷达图）</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;" id="storeRadarGrid"></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: 开单人业绩数据 ==================== -->
+<div id="tab-doctor" class="section">
+  <div class="store-selector" id="docStoreSelector"></div>
+  <div class="chart-card">
+    <div class="chart-title" id="docTableTitle">开单人业绩达标率（全部）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>排名</th><th>门店</th><th>姓名</th><th>业绩目标</th><th>总实收额</th><th style="min-width:180px;">达标率</th></tr></thead>
+        <tbody id="doctorTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: 病例量分析 ==================== -->
+<div id="tab-case" class="section">
+  <div class="kpi-grid" id="caseKpiGrid"></div>
+  <div class="chart-card">
+    <div class="chart-title">各门店病例量与平均客单价</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>排名</th><th>门店</th><th>病例数</th><th>总实收额</th><th>平均客单价</th></tr></thead>
+        <tbody id="caseBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">各门店病例数对比</div>
+    <div class="chart-wrap" style="height:380px;"><canvas id="caseBar"></canvas></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: 医生病例量 ==================== -->
+<div id="tab-doctorcase" class="section">
+  <div class="store-selector" id="docCaseStoreSelector"></div>
+  <div class="kpi-grid" id="docCaseKpiGrid"></div>
+  <div class="chart-card">
+    <div class="chart-title" id="docCaseTableTitle">医生病例量（全部门店）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>排名</th><th>门店</th><th>医生</th><th>病例数</th></tr></thead>
+        <tbody id="docCaseBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">医生病例数对比（Top 15）</div>
+    <div class="chart-wrap" style="height:540px;"><canvas id="docCaseBar"></canvas></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 6: 往月环比 ==================== -->
+<div id="tab-monthly" class="section">
+  <div class="store-selector" id="mStoreSelector"></div>
+  <div id="monthlyCompare"></div>
+</div>
+
+
+<script>
+// ====== 往月环比数据层（auto-injected from monthly_block.txt；新增月份由 monthly_recalc.py 自动纳入） ======
+const MONTHLY = {
+  "store_target": {
+    "北京异宠": 200000,
+    "成都异宠": 270000,
+    "天河异宠": 470000,
+    "上海异宠": 430000,
+    "海珠重症": 1150000,
+    "海珠夜间": 190000,
+    "顺德中心": 550000,
+    "天河肿瘤": 650000,
+    "_total": 3910000
+  },
+  "cat_order": [
+    "门诊",
+    "化验",
+    "住院",
+    "手术",
+    "CT/MRI",
+    "X光/助扶费",
+    "B超"
+  ],
+  "store_order": [
+    "北京异宠",
+    "成都异宠",
+    "天河异宠",
+    "上海异宠",
+    "海珠重症",
+    "海珠夜间",
+    "顺德中心",
+    "天河肿瘤"
+  ],
+  "months": {
+    "2026-06": {
+      "label": "6月",
+      "total": 3102215.31,
+      "bills": 31577,
+      "cat": {
+        "门诊": 1075726.98,
+        "化验": 650656.52,
+        "住院": 571399.6,
+        "手术": 272855.29,
+        "CT/MRI": 274495.54,
+        "X光/助扶费": 181252.94,
+        "B超": 75828.44
+      },
+      "stores": {
+        "北京异宠": 158154.66,
+        "成都异宠": 261285.67,
+        "天河异宠": 383717.43,
+        "上海异宠": 445450.34,
+        "海珠重症": 812770.11,
+        "海珠夜间": 125050.8,
+        "顺德中心": 415174.64,
+        "天河肿瘤": 500611.66
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 77202.06,
+          "化验": 23093.6,
+          "住院": 7680.0,
+          "手术": 10127.0,
+          "CT/MRI": 17980.0,
+          "X光/助扶费": 22072.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 86254.94,
+          "化验": 51036.87,
+          "住院": 50869.91,
+          "手术": 6915.29,
+          "CT/MRI": 32666.25,
+          "X光/助扶费": 31239.56,
+          "B超": 2302.85
+        },
+        "天河异宠": {
+          "门诊": 117740.83,
+          "化验": 85726.73,
+          "住院": 62904.23,
+          "手术": 27580.17,
+          "CT/MRI": 56634.92,
+          "X光/助扶费": 32345.47,
+          "B超": 785.08
+        },
+        "上海异宠": {
+          "门诊": 228779.69,
+          "化验": 91319.94,
+          "住院": 16107.5,
+          "手术": 2610.0,
+          "CT/MRI": 55691.78,
+          "X光/助扶费": 48737.43,
+          "B超": 2204.0
+        },
+        "海珠重症": {
+          "门诊": 162885.51,
+          "化验": 169845.96,
+          "住院": 262155.94,
+          "手术": 124434.07,
+          "CT/MRI": 55926.72,
+          "X光/助扶费": 16092.89,
+          "B超": 21429.02
+        },
+        "海珠夜间": {
+          "门诊": 65771.82,
+          "化验": 33971.81,
+          "住院": 1000.0,
+          "手术": 11406.0,
+          "CT/MRI": 4149.0,
+          "X光/助扶费": 4432.17,
+          "B超": 4320.0
+        },
+        "顺德中心": {
+          "门诊": 164810.77,
+          "化验": 94733.05,
+          "住院": 70828.84,
+          "手术": 21778.58,
+          "CT/MRI": 23266.0,
+          "X光/助扶费": 14196.0,
+          "B超": 25561.4
+        },
+        "天河肿瘤": {
+          "门诊": 172281.36,
+          "化验": 100928.56,
+          "住院": 99853.18,
+          "手术": 68004.18,
+          "CT/MRI": 28180.87,
+          "X光/助扶费": 12137.42,
+          "B超": 19226.09
+        }
+      },
+      "store_target": {
+        "北京异宠": 200000,
+        "成都异宠": 270000,
+        "天河异宠": 470000,
+        "上海异宠": 430000,
+        "海珠重症": 1150000,
+        "海珠夜间": 190000,
+        "顺德中心": 550000,
+        "天河肿瘤": 650000,
+        "_total": 3910000
+      }
+    },
+    "2026-07": {
+      "label": "7月",
+      "total": 3497506.11,
+      "bills": 32958,
+      "cat": {
+        "门诊": 1128735.39,
+        "化验": 738460.98,
+        "住院": 628057.27,
+        "手术": 384062.82,
+        "CT/MRI": 347979.0,
+        "X光/助扶费": 185123.84,
+        "B超": 85086.81
+      },
+      "stores": {
+        "北京异宠": 172050.69,
+        "成都异宠": 258845.16,
+        "天河异宠": 423920.03,
+        "上海异宠": 418241.02,
+        "海珠重症": 869932.81,
+        "海珠夜间": 166789.55,
+        "顺德中心": 476789.98,
+        "天河肿瘤": 710936.87
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 87499.69,
+          "化验": 18656.0,
+          "住院": 8867.0,
+          "手术": 5908.0,
+          "CT/MRI": 26120.0,
+          "X光/助扶费": 25000.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 89066.78,
+          "化验": 45043.58,
+          "住院": 47316.21,
+          "手术": 22567.47,
+          "CT/MRI": 21075.78,
+          "X光/助扶费": 30888.15,
+          "B超": 2887.19
+        },
+        "天河异宠": {
+          "门诊": 121404.67,
+          "化验": 90834.34,
+          "住院": 91184.4,
+          "手术": 40814.4,
+          "CT/MRI": 48317.52,
+          "X光/助扶费": 28902.57,
+          "B超": 2462.13
+        },
+        "上海异宠": {
+          "门诊": 177214.12,
+          "化验": 88475.87,
+          "住院": 43471.65,
+          "手术": 365.0,
+          "CT/MRI": 64887.73,
+          "X光/助扶费": 42046.65,
+          "B超": 1780.0
+        },
+        "海珠重症": {
+          "门诊": 187650.45,
+          "化验": 188230.53,
+          "住院": 223220.02,
+          "手术": 118814.07,
+          "CT/MRI": 106715.56,
+          "X光/助扶费": 18483.67,
+          "B超": 26818.51
+        },
+        "海珠夜间": {
+          "门诊": 90644.14,
+          "化验": 47255.63,
+          "住院": 1220.0,
+          "手术": 0.0,
+          "CT/MRI": 13298.0,
+          "X光/助扶费": 10874.81,
+          "B超": 3496.97
+        },
+        "顺德中心": {
+          "门诊": 165995.8,
+          "化验": 98218.56,
+          "住院": 92495.56,
+          "手术": 61398.96,
+          "CT/MRI": 20436.84,
+          "X光/助扶费": 13431.17,
+          "B超": 24813.09
+        },
+        "天河肿瘤": {
+          "门诊": 209259.74,
+          "化验": 161746.47,
+          "住院": 120282.43,
+          "手术": 134194.92,
+          "CT/MRI": 47127.57,
+          "X光/助扶费": 15496.82,
+          "B超": 22828.92
+        }
+      },
+      "store_target": {
+        "北京异宠": 200000,
+        "成都异宠": 270000,
+        "天河异宠": 470000,
+        "上海异宠": 430000,
+        "海珠重症": 1150000,
+        "海珠夜间": 190000,
+        "顺德中心": 550000,
+        "天河肿瘤": 650000,
+        "_total": 3910000
+      }
+    },
+    "2026-08": {
+      "label": "8月",
+      "total": 3556672.91,
+      "bills": 32400,
+      "cat": {
+        "门诊": 1111551.25,
+        "化验": 740386.77,
+        "住院": 581571.73,
+        "手术": 492861.42,
+        "CT/MRI": 337838.38,
+        "X光/助扶费": 197824.91,
+        "B超": 94638.45
+      },
+      "stores": {
+        "北京异宠": 173486.5,
+        "成都异宠": 270693.4,
+        "天河异宠": 489539.62,
+        "上海异宠": 393638.14,
+        "海珠重症": 886815.41,
+        "海珠夜间": 148011.08,
+        "顺德中心": 473500.06,
+        "天河肿瘤": 720988.7
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 78983.0,
+          "化验": 20006.0,
+          "住院": 8580.0,
+          "手术": 20357.5,
+          "CT/MRI": 23960.0,
+          "X光/助扶费": 21600.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 74045.82,
+          "化验": 40096.63,
+          "住院": 39873.17,
+          "手术": 26367.27,
+          "CT/MRI": 60031.04,
+          "X光/助扶费": 27607.86,
+          "B超": 2671.61
+        },
+        "天河异宠": {
+          "门诊": 105585.96,
+          "化验": 94640.77,
+          "住院": 89583.8,
+          "手术": 89667.01,
+          "CT/MRI": 71876.05,
+          "X光/助扶费": 36236.21,
+          "B超": 1949.82
+        },
+        "上海异宠": {
+          "门诊": 190802.58,
+          "化验": 76343.05,
+          "住院": 14433.0,
+          "手术": 3870.38,
+          "CT/MRI": 47819.61,
+          "X光/助扶费": 54376.01,
+          "B超": 5993.51
+        },
+        "海珠重症": {
+          "门诊": 194277.58,
+          "化验": 187870.61,
+          "住院": 210697.7,
+          "手术": 179021.72,
+          "CT/MRI": 68903.0,
+          "X光/助扶费": 18130.5,
+          "B超": 27914.3
+        },
+        "海珠夜间": {
+          "门诊": 87156.85,
+          "化验": 43036.9,
+          "住院": 0.0,
+          "手术": 2841.15,
+          "CT/MRI": 6250.0,
+          "X光/助扶费": 5455.95,
+          "B超": 3270.23
+        },
+        "顺德中心": {
+          "门诊": 175441.9,
+          "化验": 112361.42,
+          "住院": 106863.85,
+          "手术": 19149.37,
+          "CT/MRI": 19800.0,
+          "X光/助扶费": 11965.39,
+          "B超": 27918.13
+        },
+        "天河肿瘤": {
+          "门诊": 205257.56,
+          "化验": 166031.39,
+          "住院": 111540.21,
+          "手术": 151587.02,
+          "CT/MRI": 39198.68,
+          "X光/助扶费": 22452.99,
+          "B超": 24920.85
+        }
+      },
+      "store_target": {
+        "北京异宠": 200000,
+        "成都异宠": 270000,
+        "天河异宠": 480000,
+        "上海异宠": 430000,
+        "海珠重症": 1150000,
+        "海珠夜间": 190000,
+        "顺德中心": 580000,
+        "天河肿瘤": 650000,
+        "_total": 3950000
+      }
+    },
+    "2026-09": {
+      "label": "9月",
+      "total": 3405382.64,
+      "bills": 30670,
+      "cat": {
+        "门诊": 1018913.65,
+        "化验": 703837.73,
+        "住院": 532034.05,
+        "手术": 514849.09,
+        "CT/MRI": 377947.46,
+        "X光/助扶费": 179171.07,
+        "B超": 78629.59
+      },
+      "stores": {
+        "北京异宠": 132679.4,
+        "成都异宠": 236613.45,
+        "天河异宠": 394687.4,
+        "上海异宠": 410245.85,
+        "海珠重症": 910566.19,
+        "海珠夜间": 163946.4,
+        "顺德中心": 456039.47,
+        "天河肿瘤": 700604.48
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 70572.4,
+          "化验": 15245.0,
+          "住院": 0.0,
+          "手术": 8942.0,
+          "CT/MRI": 15320.0,
+          "X光/助扶费": 22600.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 64207.19,
+          "化验": 33897.31,
+          "住院": 44579.07,
+          "手术": 34572.34,
+          "CT/MRI": 33427.46,
+          "X光/助扶费": 24930.08,
+          "B超": 1000.0
+        },
+        "天河异宠": {
+          "门诊": 88452.72,
+          "化验": 86099.91,
+          "住院": 76465.87,
+          "手术": 56332.84,
+          "CT/MRI": 61678.79,
+          "X光/助扶费": 24495.39,
+          "B超": 1161.88
+        },
+        "上海异宠": {
+          "门诊": 151454.16,
+          "化验": 87402.49,
+          "住院": 25245.5,
+          "手术": 26027.79,
+          "CT/MRI": 71806.78,
+          "X光/助扶费": 45065.08,
+          "B超": 3244.05
+        },
+        "海珠重症": {
+          "门诊": 174236.09,
+          "化验": 199525.92,
+          "住院": 218170.41,
+          "手术": 159845.8,
+          "CT/MRI": 107448.27,
+          "X光/助扶费": 25101.32,
+          "B超": 26238.38
+        },
+        "海珠夜间": {
+          "门诊": 90561.12,
+          "化验": 45855.57,
+          "住院": 1443.0,
+          "手术": 2064.0,
+          "CT/MRI": 12292.71,
+          "X光/助扶费": 6080.0,
+          "B超": 5650.0
+        },
+        "顺德中心": {
+          "门诊": 214512.14,
+          "化验": 92226.24,
+          "住院": 69356.6,
+          "手术": 20753.32,
+          "CT/MRI": 26776.87,
+          "X光/助扶费": 10767.2,
+          "B超": 21647.1
+        },
+        "天河肿瘤": {
+          "门诊": 164917.83,
+          "化验": 143585.29,
+          "住院": 96773.6,
+          "手术": 206311.0,
+          "CT/MRI": 49196.58,
+          "X光/助扶费": 20132.0,
+          "B超": 19688.18
+        }
+      },
+      "store_target": {
+        "北京异宠": 177000,
+        "成都异宠": 270000,
+        "天河异宠": 440000,
+        "上海异宠": 430000,
+        "海珠重症": 1090000,
+        "海珠夜间": 190000,
+        "顺德中心": 550000,
+        "天河肿瘤": 650000,
+        "_total": 3797000
+      }
+    },
+    "2026-10": {
+      "label": "10月",
+      "total": 3475373.24,
+      "bills": 33126,
+      "cat": {
+        "门诊": 1065794.08,
+        "化验": 749368.25,
+        "住院": 566848.04,
+        "手术": 489641.3,
+        "CT/MRI": 303298.62,
+        "X光/助扶费": 201190.31,
+        "B超": 99112.64
+      },
+      "stores": {
+        "北京异宠": 123554.72,
+        "成都异宠": 182553.5,
+        "天河异宠": 364625.32,
+        "上海异宠": 416697.59,
+        "海珠重症": 938672.25,
+        "海珠夜间": 142093.9,
+        "顺德中心": 481605.27,
+        "天河肿瘤": 825570.69
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 75269.72,
+          "化验": 12345.0,
+          "住院": 0.0,
+          "手术": 1800.0,
+          "CT/MRI": 8740.0,
+          "X光/助扶费": 25400.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 59145.87,
+          "化验": 31674.49,
+          "住院": 21954.88,
+          "手术": 18011.66,
+          "CT/MRI": 28542.47,
+          "X光/助扶费": 22644.13,
+          "B超": 580.0
+        },
+        "天河异宠": {
+          "门诊": 92357.79,
+          "化验": 69906.8,
+          "住院": 76577.22,
+          "手术": 38850.14,
+          "CT/MRI": 50847.44,
+          "X光/助扶费": 33255.03,
+          "B超": 2830.9
+        },
+        "上海异宠": {
+          "门诊": 167992.3,
+          "化验": 79925.38,
+          "住院": 34525.86,
+          "手术": 15114.66,
+          "CT/MRI": 63678.09,
+          "X光/助扶费": 50270.67,
+          "B超": 5070.63
+        },
+        "海珠重症": {
+          "门诊": 184681.62,
+          "化验": 200491.69,
+          "住院": 214258.31,
+          "手术": 206940.99,
+          "CT/MRI": 85426.22,
+          "X光/助扶费": 21858.85,
+          "B超": 25014.57
+        },
+        "海珠夜间": {
+          "门诊": 75120.02,
+          "化验": 39353.18,
+          "住院": 500.0,
+          "手术": 0.0,
+          "CT/MRI": 12926.32,
+          "X光/助扶费": 8665.0,
+          "B超": 5529.38
+        },
+        "顺德中心": {
+          "门诊": 166273.43,
+          "化验": 114474.53,
+          "住院": 82639.36,
+          "手术": 50580.75,
+          "CT/MRI": 22164.02,
+          "X光/助扶费": 15015.46,
+          "B超": 30457.72
+        },
+        "天河肿瘤": {
+          "门诊": 244953.33,
+          "化验": 201197.18,
+          "住院": 136392.41,
+          "手术": 158343.1,
+          "CT/MRI": 30974.06,
+          "X光/助扶费": 24081.17,
+          "B超": 29629.44
+        }
+      },
+      "store_target": {
+        "北京异宠": 165000,
+        "成都异宠": 270000,
+        "天河异宠": 430000,
+        "上海异宠": 430000,
+        "海珠重症": 1100000,
+        "海珠夜间": 180000,
+        "顺德中心": 540000,
+        "天河肿瘤": 650000,
+        "_total": 3765000
+      }
+    },
+    "2026-11": {
+      "label": "11月",
+      "total": 3212049.7,
+      "bills": 32087,
+      "cat": {
+        "门诊": 1004783.65,
+        "化验": 685500.25,
+        "住院": 564691.55,
+        "手术": 398624.97,
+        "CT/MRI": 272523.07,
+        "X光/助扶费": 199274.95,
+        "B超": 86651.26
+      },
+      "stores": {
+        "北京异宠": 110549.6,
+        "成都异宠": 217354.8,
+        "天河异宠": 376583.95,
+        "上海异宠": 375287.9,
+        "海珠重症": 857395.98,
+        "海珠夜间": 161072.6,
+        "顺德中心": 372359.7,
+        "天河肿瘤": 741445.17
+      },
+      "stores_cat": {
+        "北京异宠": {
+          "门诊": 58546.1,
+          "化验": 14576.0,
+          "住院": 0.0,
+          "手术": 1847.5,
+          "CT/MRI": 15380.0,
+          "X光/助扶费": 20200.0,
+          "B超": 0.0
+        },
+        "成都异宠": {
+          "门诊": 63028.93,
+          "化验": 33216.63,
+          "住院": 42757.0,
+          "手术": 19449.97,
+          "CT/MRI": 14900.0,
+          "X光/助扶费": 41522.27,
+          "B超": 2480.0
+        },
+        "天河异宠": {
+          "门诊": 98337.78,
+          "化验": 65874.71,
+          "住院": 87152.2,
+          "手术": 52518.18,
+          "CT/MRI": 44896.46,
+          "X光/助扶费": 27804.62,
+          "B超": 0.0
+        },
+        "上海异宠": {
+          "门诊": 166361.91,
+          "化验": 70906.67,
+          "住院": 38522.65,
+          "手术": 10188.5,
+          "CT/MRI": 41213.21,
+          "X光/助扶费": 45327.79,
+          "B超": 2767.17
+        },
+        "海珠重症": {
+          "门诊": 181714.77,
+          "化验": 192799.84,
+          "住院": 228562.55,
+          "手术": 130115.92,
+          "CT/MRI": 75078.3,
+          "X光/助扶费": 18647.38,
+          "B超": 30477.22
+        },
+        "海珠夜间": {
+          "门诊": 64017.03,
+          "化验": 39374.61,
+          "住院": 205.0,
+          "手术": 24783.0,
+          "CT/MRI": 19308.12,
+          "X光/助扶费": 9312.48,
+          "B超": 4072.36
+        },
+        "顺德中心": {
+          "门诊": 148234.63,
+          "化验": 78480.88,
+          "住院": 71286.25,
+          "手术": 32984.69,
+          "CT/MRI": 17300.0,
+          "X光/助扶费": 6380.22,
+          "B超": 17693.03
+        },
+        "天河肿瘤": {
+          "门诊": 224542.5,
+          "化验": 190270.91,
+          "住院": 96205.9,
+          "手术": 126737.21,
+          "CT/MRI": 44446.98,
+          "X光/助扶费": 30080.19,
+          "B超": 29161.48
+        }
+      },
+      "store_target": {
+        "北京异宠": 165000,
+        "成都异宠": 270000,
+        "天河异宠": 420000,
+        "上海异宠": 430000,
+        "海珠重症": 1100000,
+        "海珠夜间": 175000,
+        "顺德中心": 550000,
+        "天河肿瘤": 700000,
+        "_total": 3810000
+      }
+    }
+  }
+};
+
+// ====== 往月环比渲染逻辑 ======
+// 注：7 类业绩分类配色复用全局 CAT_COLORS（见文件上方定义）
+function fmtWan(v){ return (v/10000).toFixed(1) + '万'; }
+function pct(cur, prev){ return prev ? ((cur - prev) / prev * 100) : null; }
+function pctStr(p){ return p === null ? '—' : (p >= 0 ? '+' : '') + p.toFixed(1) + '%'; }
+function rateCls(p){ return p === null ? '' : (p >= 0 ? 'up' : 'down'); }
+
+let monthlyRendered = false;
+let _mSelStore = '';      // 当前选中的门店（单选）
+let _mCharts = {};         // canvasId -> Chart 实例
+
+function ppStr(v){ return (v >= 0 ? '+' : '') + v.toFixed(1) + 'pp'; }
+function ppCls(v){ return v >= 0 ? 'up' : 'down'; }
+function bulletCls(r){ return r >= 100 ? 'ok' : r >= 80 ? 'warn' : 'bad'; }
+
+function renderMonthly(){
+  if (typeof MONTHLY === 'undefined') return;
+  const M = MONTHLY;
+  const sel = document.getElementById('mStoreSelector');
+  // 仅构建一次下拉框（默认第一家）
+  if (!sel.dataset.built) {
+    _mSelStore = M.store_order[0];
+    sel.innerHTML = '<label>选择门店：</label>'
+      + '<select id="mStoreSelect">' + M.store_order.map(s => '<option value="' + s + '"' + (s === _mSelStore ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>'
+      + '<span class="sel-hint">选择门店后可查</span>';
+    document.getElementById('mStoreSelect').addEventListener('change', function(){
+      _mSelStore = this.value;
+      drawMonthlyCompare();
+    });
+    sel.dataset.built = '1';
+  }
+  drawMonthlyCompare();
+  monthlyRendered = true;
+}
+
+// 逐门店对比：每家店独立对比最早月 vs 最晚月
+function drawMonthlyCompare(){
+  const M = MONTHLY;
+  const keys = Object.keys(M.months).sort();
+  const months = keys.map(k => M.months[k]);
+  const catOrder = M.cat_order;
+  const first = months[0], last = months[months.length - 1];
+  const firstLbl = first.label, lastLbl = last.label;
+  const s = _mSelStore;
+  const cont = document.getElementById('monthlyCompare');
+  if (!s || !M.store_order.includes(s)) { cont.innerHTML = '<div class="mom-empty">↑ 请在上方选择门店，查看其逐月环比</div>'; return; }
+
+  // 分类环比行（动态列：每个月份一组 业绩+占比；末列=最新月 vs 上月环比）
+  const catRows = catOrder.map(c => {
+    const dot = '<span class="cat-dot" style="background:' + (CAT_COLORS[c] || '#999') + '"></span>';
+    const cells = months.map(m => {
+      const v = (m.stores_cat && m.stores_cat[s]) ? (m.stores_cat[s][c] || 0) : 0;
+      const t = m.stores[s] || 0;
+      const p = t ? v / t * 100 : 0;
+      return '<td>' + Math.round(v).toLocaleString() + '</td><td>' + p.toFixed(1) + '%</td>';
+    }).join('');
+    const lastM = months[months.length - 1], prevM = months[months.length - 2];
+    const vLast = (lastM.stores_cat && lastM.stores_cat[s]) ? (lastM.stores_cat[s][c] || 0) : 0;
+    const vPrev = (prevM.stores_cat && prevM.stores_cat[s]) ? (prevM.stores_cat[s][c] || 0) : 0;
+    const pRate = pct(vLast, vPrev);
+    return '<tr><td>' + dot + '<b>' + c + '</b></td>' + cells
+      + '<td class="' + rateCls(pRate) + '">' + pctStr(pRate) + '</td></tr>';
+  }).join('');
+
+  // ---- 构建多月份总额柱状图（纯HTML，支持6-12月扩展）----
+  const storeVals = months.map(m => m.stores[s] || 0);
+  const maxVal = Math.max(...storeVals, 1);
+  const momBars = months.map((m, i) => {
+    const v = storeVals[i];
+    const hPct = Math.max((v / maxVal * 100), 4); // 最小4%高度，避免0不可见
+    const vWan = +(v / 10000).toFixed(1);
+    const vWanStr = (Math.abs(vWan) >= 100 ? Math.round(vWan) : vWan.toFixed(1));
+    let arrowHtml = '';
+    if (i > 0) {
+      const prevV = storeVals[i-1];
+      const diffWan = (v - prevV) / 10000;
+      const arrCls = diffWan >= 0 ? 'mom-up' : 'mom-dn';
+      const arrow = diffWan >= 0 ? '↑' : '↓';
+      const diffStr = (diffWan >= 0 ? '+' : '') + (Math.abs(diffWan) >= 10 ? Math.round(diffWan) : diffWan.toFixed(1));
+      const ratio = pct(v, prevV);
+      arrowHtml = '<span class="mom-arrow ' + arrCls + '">' + arrow + diffStr + '万<br><span class="mom-ratio">' + pctStr(ratio) + '</span></span>';
+    }
+    return ''
+      + '<div class="mom-bar-col">'
+      +   arrowHtml
+      +   '<div class="mom-bar-outer">'
+      +     '<div class="mom-bar-inner" style="height:' + hPct + '%"><span class="mom-bar-val">' + vWanStr + '<span class="mom-unit">万</span></span></div>'
+      +   '</div>'
+      +   '<div class="mom-bar-lbl">' + m.label + '</div>'
+      + '</div>';
+  }).join('');
+
+  cont.innerHTML = ''
+    + '<div class="mstore-card">'
+    +   '<div class="mstore-head">' + s + ' <span class="mstore-tag">' + firstLbl + ' → ' + lastLbl + '</span></div>'
+    +   '<div class="mstore-grid">'
+    // 左：业绩总额多月份柱状图
+    +     '<div class="mblock">'
+    +       '<div class="mb-title">💰 业绩总额环比（万元）</div>'
+    +       '<div class="mom-chart">' + momBars + '</div>'
+    +       '<div class="mom-note">注：各月统计区间不同，环比仅作趋势参考（8月仅含 8.1–8.3 数据）</div>'
+    +     '</div>'
+    // 右：达标率子弹图
+    +     '<div class="mblock">'
+    +       '<div class="mb-title">🎯 各月达标率（目标=门店月度目标）</div>'
+    +       '<div class="bullet-chart">'
+    +         months.map((m, i) => {
+                const t = m.stores[s] || 0;
+                const r = m.store_target[s] ? t / m.store_target[s] * 100 : 0;
+                let pp = '';
+                if (i > 0) {
+                  const pm = months[i-1];
+                  const pr = pm.store_target[s] ? (pm.stores[s]||0) / pm.store_target[s] * 100 : 0;
+                  const d = r - pr;
+                  pp = ' <span class="' + ppCls(d) + '" style="font-size:11px;font-weight:600;">(' + ppStr(d) + ')</span>';
+                }
+                return '<div class="bullet-row">'
+                  + '<span class="bullet-label">' + m.label + pp + '</span>'
+                  + '<div class="bullet-track"><div class="bullet-fill ' + bulletCls(r) + '" style="width:' + Math.min(r,100) + '%"><span class="bullet-fill-pct ' + bulletCls(r) + '">' + r.toFixed(1) + '</span></div><div class="bullet-target-line" title="目标100%"></div></div>'
+                  + '<span class="bullet-pct ' + bulletCls(r) + '">' + r.toFixed(1) + '%</span>'
+                + '</div>';
+              }).join('')
+    +       '</div>'
+    +       '<div class="bullet-legend">'
+    +         '<span><i style="background:linear-gradient(90deg,#84cc16,#22c55e);"></i>≥100% 达标</span>'
+    +         '<span><i style="background:linear-gradient(90deg,#f59e0b,#fbbf24);"></i>80-99% 接近</span>'
+    +         '<span><i style="background:linear-gradient(90deg,#ef4444,#f87171);"></i>&lt;80% 待提升</span>'
+    +       '</div>'
+    +     '</div>'
+    // 下：分类表格（全宽）
+    +     '<div class="mblock full-width">'
+    +       '<div class="mb-title">📋 业绩分类环比（逐类对比）</div>'
+    +       '<div class="table-wrap"><table><thead><tr><th>分类</th>'
+    +         months.map(m => '<th>' + m.label + '（业绩）</th><th>' + m.label + '（占比）</th>').join('')
+    +         '<th>环比（业绩）</th></tr></thead><tbody>' + catRows + '</tbody></table></div>'
+    +     '</div>'
+    +   '</div>'
+    + '</div>';
+}
+
+// ====== DATA ======
+const DATA = {
+  "total_bills": 32400,
+  "total_amt": 3556672.91,
+  "date_range": {
+    "start": "2026-08-01",
+    "end": "2026-08-31"
+  },
+  "case_total": 2552,
+  "case_by_store": [
+    {
+      "门店": "海珠重症",
+      "病例数": 540
+    },
+    {
+      "门店": "天河肿瘤",
+      "病例数": 353
+    },
+    {
+      "门店": "天河异宠",
+      "病例数": 418
+    },
+    {
+      "门店": "顺德中心",
+      "病例数": 416
+    },
+    {
+      "门店": "上海异宠",
+      "病例数": 314
+    },
+    {
+      "门店": "成都异宠",
+      "病例数": 244
+    },
+    {
+      "门店": "北京异宠",
+      "病例数": 235
+    },
+    {
+      "门店": "海珠夜间",
+      "病例数": 105
+    }
+  ],
+  "doctor_case": [
+    {
+      "门店": "上海异宠",
+      "开单人": "张弦",
+      "病例数": 124
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "陆越",
+      "病例数": 122
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "翁治天",
+      "病例数": 83
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "朱楠",
+      "病例数": 43
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "0226上海前台回访",
+      "病例数": 3
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "李淼鑫",
+      "病例数": 2
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "唐国梁",
+      "病例数": 139
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "王妍博",
+      "病例数": 98
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "0223北京回访",
+      "病例数": 2
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "刘泽鑫",
+      "病例数": 174
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "谢冠晖",
+      "病例数": 133
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "邹梓俊",
+      "病例数": 101
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "罗振宇",
+      "病例数": 56
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "黄素荃",
+      "病例数": 51
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "0218天河回访",
+      "病例数": 14
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "何家杰",
+      "病例数": 1
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "容敏珊",
+      "病例数": 1
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "曹洁",
+      "病例数": 103
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "凌晓理",
+      "病例数": 94
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "黄洁明",
+      "病例数": 89
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "杨秀碟",
+      "病例数": 67
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "卢舒勉",
+      "病例数": 50
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "卢恺滢",
+      "病例数": 41
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "0224肿瘤中医专科回访",
+      "病例数": 33
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "朱华君",
+      "病例数": 15
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "郑惠邻",
+      "病例数": 4
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "阎雪松",
+      "病例数": 131
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "帅敏",
+      "病例数": 111
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "杨阳",
+      "病例数": 33
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "王鑫",
+      "病例数": 19
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "2025成都前台回访",
+      "病例数": 8
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "何骏贤",
+      "病例数": 41
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "林志轩",
+      "病例数": 38
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "朱自洲",
+      "病例数": 28
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "0227海珠回访",
+      "病例数": 6
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "叶志斌",
+      "病例数": 2
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "李泽贤",
+      "病例数": 136
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "张飏",
+      "病例数": 135
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "何家杰",
+      "病例数": 127
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "叶志斌",
+      "病例数": 114
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "0227海珠回访",
+      "病例数": 65
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "董继凤",
+      "病例数": 57
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "林倩华",
+      "病例数": 43
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "阳婷",
+      "病例数": 22
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "朱华君",
+      "病例数": 14
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "黄丽珊",
+      "病例数": 12
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "蔡晓璇",
+      "病例数": 5
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "谢冠晖",
+      "病例数": 1
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "覃嘉伦",
+      "病例数": 1
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "杨沁颖",
+      "病例数": 130
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "何慧妍",
+      "病例数": 102
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "张迪雄",
+      "病例数": 90
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "陈佩玲",
+      "病例数": 89
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "0219顺德回访",
+      "病例数": 69
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "朱华君",
+      "病例数": 59
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "冯晓清",
+      "病例数": 13
+    }
+  ],
+  "doctor_case_total": [
+    {
+      "开单人": "刘泽鑫",
+      "病例数": 174,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "唐国梁",
+      "病例数": 139,
+      "门店": "北京异宠"
+    },
+    {
+      "开单人": "李泽贤",
+      "病例数": 136,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "张飏",
+      "病例数": 135,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "谢冠晖",
+      "病例数": 134,
+      "门店": "天河异宠/海珠重症"
+    },
+    {
+      "开单人": "阎雪松",
+      "病例数": 131,
+      "门店": "成都异宠"
+    },
+    {
+      "开单人": "杨沁颖",
+      "病例数": 130,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "何家杰",
+      "病例数": 128,
+      "门店": "天河异宠/海珠重症"
+    },
+    {
+      "开单人": "张弦",
+      "病例数": 124,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "陆越",
+      "病例数": 122,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "叶志斌",
+      "病例数": 114,
+      "门店": "海珠夜间/海珠重症"
+    },
+    {
+      "开单人": "帅敏",
+      "病例数": 111,
+      "门店": "成都异宠"
+    },
+    {
+      "开单人": "曹洁",
+      "病例数": 103,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "何慧妍",
+      "病例数": 102,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "邹梓俊",
+      "病例数": 101,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "王妍博",
+      "病例数": 98,
+      "门店": "北京异宠"
+    },
+    {
+      "开单人": "凌晓理",
+      "病例数": 94,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "张迪雄",
+      "病例数": 90,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "陈佩玲",
+      "病例数": 89,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "黄洁明",
+      "病例数": 89,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "翁治天",
+      "病例数": 83,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "朱华君",
+      "病例数": 83,
+      "门店": "天河肿瘤/海珠重症/顺德中心"
+    },
+    {
+      "开单人": "0219顺德回访",
+      "病例数": 69,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "0227海珠回访",
+      "病例数": 69,
+      "门店": "海珠夜间/海珠重症"
+    },
+    {
+      "开单人": "杨秀碟",
+      "病例数": 67,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "董继凤",
+      "病例数": 57,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "罗振宇",
+      "病例数": 56,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "黄素荃",
+      "病例数": 51,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "卢舒勉",
+      "病例数": 50,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "朱楠",
+      "病例数": 43,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "林倩华",
+      "病例数": 43,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "卢恺滢",
+      "病例数": 41,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "何骏贤",
+      "病例数": 41,
+      "门店": "海珠夜间"
+    },
+    {
+      "开单人": "林志轩",
+      "病例数": 38,
+      "门店": "海珠夜间"
+    },
+    {
+      "开单人": "杨阳",
+      "病例数": 33,
+      "门店": "成都异宠"
+    },
+    {
+      "开单人": "0224肿瘤中医专科回访",
+      "病例数": 33,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "朱自洲",
+      "病例数": 28,
+      "门店": "海珠夜间"
+    },
+    {
+      "开单人": "阳婷",
+      "病例数": 22,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "王鑫",
+      "病例数": 19,
+      "门店": "成都异宠"
+    },
+    {
+      "开单人": "0218天河回访",
+      "病例数": 14,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "冯晓清",
+      "病例数": 13,
+      "门店": "顺德中心"
+    },
+    {
+      "开单人": "黄丽珊",
+      "病例数": 12,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "2025成都前台回访",
+      "病例数": 8,
+      "门店": "成都异宠"
+    },
+    {
+      "开单人": "蔡晓璇",
+      "病例数": 5,
+      "门店": "海珠重症"
+    },
+    {
+      "开单人": "郑惠邻",
+      "病例数": 4,
+      "门店": "天河肿瘤"
+    },
+    {
+      "开单人": "0226上海前台回访",
+      "病例数": 3,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "0223北京回访",
+      "病例数": 2,
+      "门店": "北京异宠"
+    },
+    {
+      "开单人": "李淼鑫",
+      "病例数": 2,
+      "门店": "上海异宠"
+    },
+    {
+      "开单人": "容敏珊",
+      "病例数": 1,
+      "门店": "天河异宠"
+    },
+    {
+      "开单人": "覃嘉伦",
+      "病例数": 1,
+      "门店": "海珠重症"
+    }
+  ],
+  "store_rank": [
+    {
+      "门店": "海珠重症",
+      "总实收额": 886815.41,
+      "排名": 1
+    },
+    {
+      "门店": "天河肿瘤",
+      "总实收额": 720988.7,
+      "排名": 2
+    },
+    {
+      "门店": "天河异宠",
+      "总实收额": 489539.62,
+      "排名": 3
+    },
+    {
+      "门店": "顺德中心",
+      "总实收额": 473500.06,
+      "排名": 4
+    },
+    {
+      "门店": "上海异宠",
+      "总实收额": 393638.14,
+      "排名": 5
+    },
+    {
+      "门店": "成都异宠",
+      "总实收额": 270693.4,
+      "排名": 6
+    },
+    {
+      "门店": "北京异宠",
+      "总实收额": 173486.5,
+      "排名": 7
+    },
+    {
+      "门店": "海珠夜间",
+      "总实收额": 148011.08,
+      "排名": 8
+    }
+  ],
+  "store_bills": [
+    {
+      "门店": "海珠重症",
+      "账单数": 9137
+    },
+    {
+      "门店": "天河肿瘤",
+      "账单数": 6124
+    },
+    {
+      "门店": "天河异宠",
+      "账单数": 3959
+    },
+    {
+      "门店": "顺德中心",
+      "账单数": 5610
+    },
+    {
+      "门店": "上海异宠",
+      "账单数": 2601
+    },
+    {
+      "门店": "成都异宠",
+      "账单数": 2380
+    },
+    {
+      "门店": "北京异宠",
+      "账单数": 1182
+    },
+    {
+      "门店": "海珠夜间",
+      "账单数": 1407
+    }
+  ],
+  "store_cat": [
+    {
+      "门店": "海珠重症",
+      "业绩分类": "门诊",
+      "金额": 194277.58
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "化验",
+      "金额": 187870.61
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "住院",
+      "金额": 210697.7
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "手术",
+      "金额": 179021.72
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "CT/MRI",
+      "金额": 68903.0
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "X光/助扶费",
+      "金额": 18130.5
+    },
+    {
+      "门店": "海珠重症",
+      "业绩分类": "B超",
+      "金额": 27914.3
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "门诊",
+      "金额": 205257.56
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "化验",
+      "金额": 166031.39
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "住院",
+      "金额": 111540.21
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "手术",
+      "金额": 151587.02
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "CT/MRI",
+      "金额": 39198.68
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "X光/助扶费",
+      "金额": 22452.99
+    },
+    {
+      "门店": "天河肿瘤",
+      "业绩分类": "B超",
+      "金额": 24920.85
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "门诊",
+      "金额": 105585.96
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "化验",
+      "金额": 94640.77
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "住院",
+      "金额": 89583.8
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "手术",
+      "金额": 89667.01
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "CT/MRI",
+      "金额": 71876.05
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "X光/助扶费",
+      "金额": 36236.21
+    },
+    {
+      "门店": "天河异宠",
+      "业绩分类": "B超",
+      "金额": 1949.82
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "门诊",
+      "金额": 175441.9
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "化验",
+      "金额": 112361.42
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "住院",
+      "金额": 106863.85
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "手术",
+      "金额": 19149.37
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "CT/MRI",
+      "金额": 19800.0
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "X光/助扶费",
+      "金额": 11965.39
+    },
+    {
+      "门店": "顺德中心",
+      "业绩分类": "B超",
+      "金额": 27918.13
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "门诊",
+      "金额": 190802.58
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "化验",
+      "金额": 76343.05
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "住院",
+      "金额": 14433.0
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "手术",
+      "金额": 3870.38
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "CT/MRI",
+      "金额": 47819.61
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "X光/助扶费",
+      "金额": 54376.01
+    },
+    {
+      "门店": "上海异宠",
+      "业绩分类": "B超",
+      "金额": 5993.51
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "门诊",
+      "金额": 74045.82
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "化验",
+      "金额": 40096.63
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "住院",
+      "金额": 39873.17
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "手术",
+      "金额": 26367.27
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "CT/MRI",
+      "金额": 45647.04
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "X光/助扶费",
+      "金额": 41991.86
+    },
+    {
+      "门店": "成都异宠",
+      "业绩分类": "B超",
+      "金额": 2671.61
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "门诊",
+      "金额": 78983.0
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "化验",
+      "金额": 20006.0
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "住院",
+      "金额": 8580.0
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "手术",
+      "金额": 20357.5
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "CT/MRI",
+      "金额": 23960.0
+    },
+    {
+      "门店": "北京异宠",
+      "业绩分类": "X光/助扶费",
+      "金额": 21600.0
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "门诊",
+      "金额": 87156.85
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "化验",
+      "金额": 43036.9
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "手术",
+      "金额": 2841.15
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "CT/MRI",
+      "金额": 6250.0
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "X光/助扶费",
+      "金额": 5455.95
+    },
+    {
+      "门店": "海珠夜间",
+      "业绩分类": "B超",
+      "金额": 3270.23
+    }
+  ],
+  "doctor_store": [
+    {
+      "门店": "海珠重症",
+      "开单人": "李泽贤",
+      "金额": 279423.0
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "凌晓理",
+      "金额": 192026.47
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "刘泽鑫",
+      "金额": 172378.5
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "曹洁",
+      "金额": 166749.13
+    },
+    {
+      "门店": "海珠夜间/海珠重症",
+      "开单人": "叶志斌",
+      "金额": 154945.75
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "陆越",
+      "金额": 143874.4
+    },
+    {
+      "门店": "天河异宠/海珠重症",
+      "开单人": "何家杰",
+      "金额": 131982.65
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "黄洁明",
+      "金额": 130372.04
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "阎雪松",
+      "金额": 125427.0
+    },
+    {
+      "门店": "天河异宠/海珠重症",
+      "开单人": "谢冠晖",
+      "金额": 123686.0
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "陈佩玲",
+      "金额": 123502.45
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "张飏",
+      "金额": 119545.6
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "邹梓俊",
+      "金额": 116269.08
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "唐国梁",
+      "金额": 108973.0
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "翁治天",
+      "金额": 104614.45
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "张弦",
+      "金额": 102623.73
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "帅敏",
+      "金额": 102456.0
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "杨沁颖",
+      "金额": 99707.74
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "董继凤",
+      "金额": 92482.56
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "卢恺滢",
+      "金额": 92000.05
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "何慧妍",
+      "金额": 91295.15
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "朱华君",
+      "金额": 81160.1
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "林倩华",
+      "金额": 77737.21
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "王妍博",
+      "金额": 64153.5
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "何骏贤",
+      "金额": 63809.0
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "张迪雄",
+      "金额": 62270.32
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "卢舒勉",
+      "金额": 48586.49
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "罗振宇",
+      "金额": 47158.7
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "杨秀碟",
+      "金额": 46290.3
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "朱楠",
+      "金额": 41871.56
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "朱自洲",
+      "金额": 37900.5
+    },
+    {
+      "门店": "海珠夜间",
+      "开单人": "林志轩",
+      "金额": 35739.55
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "黄素荃",
+      "金额": 27387.58
+    },
+    {
+      "门店": "海珠夜间/海珠重症",
+      "开单人": "0227海珠回访",
+      "金额": 24614.42
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "杨阳",
+      "金额": 23386.0
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "王鑫",
+      "金额": 19037.2
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "0219顺德回访",
+      "金额": 14708.3
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "0224肿瘤中医专科回访",
+      "金额": 7666.43
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "0218天河回访",
+      "金额": 1533.21
+    },
+    {
+      "门店": "天河肿瘤",
+      "开单人": "郑惠邻",
+      "金额": 1500.0
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "阳婷",
+      "金额": 1110.5
+    },
+    {
+      "门店": "顺德中心",
+      "开单人": "冯晓清",
+      "金额": 856.0
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "黄丽珊",
+      "金额": 840.0
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "0226上海前台回访",
+      "金额": 465.0
+    },
+    {
+      "门店": "成都异宠",
+      "开单人": "2025成都前台回访",
+      "金额": 387.2
+    },
+    {
+      "门店": "北京异宠",
+      "开单人": "0223北京回访",
+      "金额": 360.0
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "蔡晓璇",
+      "金额": 349.5
+    },
+    {
+      "门店": "上海异宠",
+      "开单人": "李淼鑫",
+      "金额": 189.0
+    },
+    {
+      "门店": "海珠重症",
+      "开单人": "覃嘉伦",
+      "金额": 92.0
+    },
+    {
+      "门店": "天河异宠",
+      "开单人": "容敏珊",
+      "金额": 10.8
+    }
+  ],
+  "cat_amt": [
+    {
+      "业绩分类": "门诊",
+      "金额": 1111551.25
+    },
+    {
+      "业绩分类": "化验",
+      "金额": 740386.77
+    },
+    {
+      "业绩分类": "住院",
+      "金额": 581571.73
+    },
+    {
+      "业绩分类": "手术",
+      "金额": 492861.42
+    },
+    {
+      "业绩分类": "CT/MRI",
+      "金额": 323454.38
+    },
+    {
+      "业绩分类": "X光/助扶费",
+      "金额": 212208.91
+    },
+    {
+      "业绩分类": "B超",
+      "金额": 94638.45
+    }
+  ],
+  "animal_amt": [
+    {
+      "种类": "犬",
+      "金额": 1174910.31
+    },
+    {
+      "种类": "猫",
+      "金额": 1049122.64
+    },
+    {
+      "种类": "鸟",
+      "金额": 475052.57
+    },
+    {
+      "种类": "兔",
+      "金额": 309220.14
+    },
+    {
+      "种类": "龟",
+      "金额": 240208.1
+    },
+    {
+      "种类": "豚鼠",
+      "金额": 54206.49
+    },
+    {
+      "种类": "龙猫",
+      "金额": 51812.96
+    },
+    {
+      "种类": "仓鼠",
+      "金额": 31342.5
+    },
+    {
+      "种类": "蜥蜴",
+      "金额": 30850.2
+    },
+    {
+      "种类": "花枝鼠",
+      "金额": 26828.2
+    },
+    {
+      "种类": "其他",
+      "金额": 19851.8
+    },
+    {
+      "种类": "雄貂",
+      "金额": 16839.0
+    },
+    {
+      "种类": "蜜袋鼯",
+      "金额": 12282.0
+    },
+    {
+      "种类": "鸡",
+      "金额": 10067.0
+    },
+    {
+      "种类": "蛇",
+      "金额": 9089.0
+    },
+    {
+      "种类": "刺猬",
+      "金额": 7636.0
+    },
+    {
+      "种类": "鹅",
+      "金额": 5831.0
+    },
+    {
+      "种类": "土拨鼠",
+      "金额": 5307.0
+    },
+    {
+      "种类": "松鼠",
+      "金额": 4561.0
+    },
+    {
+      "种类": "獴",
+      "金额": 4003.0
+    },
+    {
+      "种类": "雌貂",
+      "金额": 3829.0
+    },
+    {
+      "种类": "野生动物",
+      "金额": 3797.0
+    },
+    {
+      "种类": "蛙",
+      "金额": 3455.0
+    },
+    {
+      "种类": "羊驼",
+      "金额": 3455.0
+    },
+    {
+      "种类": "鸭",
+      "金额": 1030.0
+    },
+    {
+      "种类": "狗",
+      "金额": 799.0
+    },
+    {
+      "种类": "蝾螈",
+      "金额": 500.0
+    },
+    {
+      "种类": "沙鼠",
+      "金额": 427.0
+    },
+    {
+      "种类": "未知",
+      "金额": 360.0
+    }
+  ]
+};
+
+
+
+
+
+
+// ====== COLORS ======
+const STORE_COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899'];
+// Store targets (monthly in 万元, converted to yuan for comparison with cumulative data)
+const STORE_TARGETS = {
+  "北京异宠": 200000,
+  "成都异宠": 270000,
+  "天河异宠": 480000,
+  "上海异宠": 430000,
+  "海珠重症": 1150000,
+  "海珠夜间": 190000,
+  "顺德中心": 580000,
+  "天河肿瘤": 650000
+};
+const DOCTOR_TARGETS = {
+  "唐国梁": 110000.0,
+  "王妍博": 90000.0,
+  "帅敏": 110000.0,
+  "阎雪松": 110000.0,
+  "杨阳": 25000.0,
+  "王鑫": 25000.0,
+  "刘泽鑫": 156279.07,
+  "邹梓俊": 156279.07,
+  "罗振宇": 33488.37,
+  "黄素荃": 66976.74,
+  "翁治天": 129000.0,
+  "陆越": 150500.0,
+  "张弦": 116100.0,
+  "朱楠": 34400.0,
+  "李泽贤": 230000.0,
+  "张飏": 180000.0,
+  "何家杰": 180000.0,
+  "林倩华": 180000.0,
+  "董继凤": 110000.0,
+  "朱自洲": 70000.0,
+  "叶志斌": 180000.0,
+  "何骏贤": 80000.0,
+  "何慧妍": 101198.0,
+  "张迪雄": 129643.0,
+  "陈佩玲": 129643.0,
+  "杨沁颖": 118156.0,
+  "凌晓理": 170000.0,
+  "黄洁明": 150000.0,
+  "曹洁": 140000.0,
+  "杨秀碟": 80000.0,
+  "卢恺滢": 55000.0,
+  "卢舒勉": 55000.0,
+  "谢冠晖": 66976.74,
+  "朱华君": 141199.0
+};
+const CAT_COLORS = { '门诊':'#3b82f6','化验':'#10b981','住院':'#ec4899','手术':'#f59e0b','CT/MRI':'#8b5cf6','X光/助扶费':'#f97316','B超':'#06b6d4' };
+const ANIMAL_COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#a855f7','#fb923c','#22d3ee','#fbbf24','#e879f9'];
+
+
+// 取某一段弧的底色（供文字深浅判断）
+function _arcBgColor(chart, i) {
+  const bg = chart.data.datasets[0].backgroundColor;
+  if (Array.isArray(bg)) return bg[i] || '#e8ecf0';
+  return (typeof bg === 'string' && bg) || '#e8ecf0';
+}
+// 感知亮度：>0.70 视为浅色底（用深字），否则用白字
+// 阈值 0.70 是为了让「分类环」文字**统一为白色**（含橙色 手术 #f59e0b = 0.65），
+// 只有达标率环的浅灰弧 #e8ecf0（0.92）用深字，避免看不清
+function _brightness(hex) {
+  const raw = String(hex).replace('#', '');
+  const s = raw.length === 3 ? raw.split('').map(c => c + c).join('') : raw;
+  const r = parseInt(s.slice(0, 2), 16), g = parseInt(s.slice(2, 4), 16), b = parseInt(s.slice(4, 6), 16);
+  if ([r, g, b].some(isNaN)) return 0.5;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+const doughnutPercentPlugin = {
+  id: 'doughnutPercent',
+  // ⚠️ 本插件不得访问 chart.options.plugins.* 取函数（Chart.js 会把插件选项里的函数
+  //    包成 scriptable 并用 context 调用，导致自定义参数失效并抛错 → 整页图表停止渲染）
+  //    整体 try/catch 兜底：标签绘制失败绝不能影响图表本身
+  afterDatasetsDraw(chart) {
+    try {
+      const meta = chart.getDatasetMeta(0);
+      if (!meta || !meta.data) return;
+      const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+      if (total === 0) return;
+      const ctx = chart.ctx;
+      meta.data.forEach((arc, i) => {
+        const val = chart.data.datasets[0].data[i];
+        const pct = val / total * 100;
+        if (pct < 4) return;
+        const angle = (arc.startAngle + arc.endAngle) / 2;
+        // 落在圆环弧带的正中间（适配不同 cutout）
+        const r = (arc.innerRadius + arc.outerRadius) / 2;
+        const x = arc.x + Math.cos(angle) * r;
+        const y = arc.y + Math.sin(angle) * r;
+        const light = _brightness(_arcBgColor(chart, i)) > 0.7;   // 仅浅灰/白底用深字
+        ctx.save();
+        ctx.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (light) {
+          ctx.fillStyle = '#1f2937';                       // 浅色弧 → 深字
+          ctx.shadowColor = 'rgba(255,255,255,0.95)';      // 白色光晕，保证清晰
+        } else {
+          ctx.fillStyle = '#ffffff';                       // 深色弧 → 白字
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        }
+        const ov = chart._pctLabel;   // 图表实例自定义覆盖（避开 Chart.js 选项代理）
+        const label = (ov && ov[i] != null) ? ov[i] : (pct.toFixed(0) + '%');
+        ctx.shadowBlur = 3;
+        ctx.fillText(label, x, y);
+        ctx.restore();
+      });
+    } catch (e) {
+      /* 忽略：弧上标签异常不得影响图表渲染 */
+    }
+  }
+};
+Chart.register(doughnutPercentPlugin);
+
+const fmt = (n) => '¥' + Number(n).toLocaleString('zh-CN', {maximumFractionDigits:0});
+const fmtW = (n) => '¥' + (n/10000).toFixed(1) + '万';
+
+// ====== TAB SWITCH ======
+function showTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  var el = document.getElementById('tab-' + name);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(function(t){
+    var oc = t.getAttribute('onclick') || '';
+    if (oc.indexOf("'" + name + "'") >= 0) t.classList.add('active');
+  });
+  if (name === 'monthly') renderMonthly();
+}
+
+// ====== HELPERS ======
+function getStoreCatMap() {
+  const map = {};
+  DATA.store_cat.forEach(r => {
+    if (!map[r.门店]) map[r.门店] = {};
+    map[r.门店][r.业绩分类] = r.金额;
+  });
+  return map;
+}
+function getStoreBillsMap() {
+  const map = {};
+  DATA.store_bills.forEach(r => { map[r.门店] = r.账单数; });
+  return map;
+}
+
+// ====== CHART 1: Store Rank Bar (full width) ======
+(function() {
+  const stores = DATA.store_rank.map(r => r.门店);
+  const amts = DATA.store_rank.map(r => r.总实收额);
+  new Chart(document.getElementById('storeRankBar'), {
+    type: 'bar',
+    data: {
+      labels: stores,
+      datasets: [{ data: amts, backgroundColor: STORE_COLORS, borderRadius: 8, borderSkipped: false, barThickness: 36 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => fmt(ctx.parsed.x) } },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: { min: 0, max: 1100000, ticks: { stepSize: 200000, callback: v => fmtW(v), font: { size: 12 } }, grid: { color: '#f1f5f9' } },
+        y: { ticks: { font: { size: 13, weight: '600' }, color: '#334155' }, grid: { display: false } }
+      }
+    }
+  });
+})();
+
+// ====== CHART 2: 8 Store Donut Charts ======
+(function() {
+  const catMap = getStoreCatMap();
+  const cats = ['门诊','化验','住院','手术','CT/MRI','X光/助扶费','B超'];
+  const grid = document.getElementById('storeDonutGrid');
+  DATA.store_rank.forEach((row, storeIdx) => {
+    const sc = catMap[row.门店] || {};
+    const total = Object.values(sc).reduce((a,b)=>a+b,0);
+    // Build donut item
+    const item = document.createElement('div');
+    item.className = 'donut-item';
+    const canvas = document.createElement('canvas');
+    canvas.id = 'donut-' + storeIdx;
+    item.innerHTML = `<div class="donut-title">${row.门店}</div><div class="donut-sub">总实收 ${fmtW(total)} · 排名第${row.排名}</div>`;
+    item.appendChild(canvas);
+    grid.appendChild(item);
+    // Chart
+    const catData = cats.map(c => sc[c] || 0);
+    const catLabels = cats.map((c,i) => c + ' ' + (total > 0 ? (catData[i]/total*100).toFixed(1) : 0) + '%');
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{ data: catData, backgroundColor: Object.values(CAT_COLORS), borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: true, cutout: '50%',
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.label.split(' ')[0] + ': ' + fmt(ctx.parsed) } } }
+      }
+    });
+  });
+  // Legend
+  const legendDiv = document.createElement('div');
+  legendDiv.style.cssText = 'grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:16px;padding-top:8px;';
+  cats.forEach((cat, i) => {
+    legendDiv.innerHTML += `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#475569;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${Object.values(CAT_COLORS)[i]};"></span>${cat}</span>`;
+  });
+  grid.appendChild(legendDiv);
+})();
+
+// ====== CHART 3: Target Achievement Donut Charts ======
+(function() {
+  const stores = DATA.store_rank.map(r => r.门店);
+  const actuals = DATA.store_rank.map(r => r.总实收额);
+  const targets = stores.map(s => STORE_TARGETS[s] || 0);
+  // 真实达标率（不封顶，超额照实显示）；圆环填充比例最高 100%
+  const rawRates = stores.map((s,i) => targets[i] > 0 ? actuals[i] / targets[i] * 100 : 0);
+  const grid = document.getElementById('targetDonutGrid');
+
+  stores.forEach((store, idx) => {
+    const rawRate = rawRates[idx];        // 展示用：真实达标率
+    const rate = Math.min(rawRate, 100);  // 圆环填充用：最高 100%
+    const actual = actuals[idx];
+    const target = targets[idx];
+    const remaining = target > actual ? target - actual : 0;
+    const color = rawRate >= 100 ? '#10b981' : rawRate >= 80 ? '#3b82f6' : rawRate >= 60 ? '#f59e0b' : '#ef4444';
+    const textColor = rawRate >= 100 ? '#047857' : rawRate >= 80 ? '#1d4ed8' : rawRate >= 60 ? '#b45309' : '#b91c1c';
+
+    const item = document.createElement('div');
+    item.className = 'donut-item';
+    const canvas = document.createElement('canvas');
+    canvas.id = 'target-donut-' + idx;
+    item.innerHTML = `<div class="donut-title">${store}</div><div class="donut-sub">目标 ${fmtW(target)} · 实际 ${fmtW(actual)}</div>`;
+    item.appendChild(canvas);
+    grid.appendChild(item);
+
+    const chInst = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: [rawRate > 100 ? '已完成 100%（超额 ' + (rawRate - 100).toFixed(1) + '%）' : '已完成 ' + rawRate.toFixed(1) + '%', '未达标部分 ' + (remaining > 0 ? (remaining/target*100).toFixed(1) : 0) + '%'],
+        datasets: [{
+          // 达标段数据即实际/剩余：<100% 时弧上标签自动等于实际达标率；
+          // >=100% 时数据为 [目标,0]（圆环填满），再由下方 _pctLabel 覆盖成真实达标率
+          data: rawRate >= 100 ? [target, 0] : [actual, remaining],
+          backgroundColor: [color, '#e8ecf0'],
+          borderWidth: 0,
+          cutout: '70%'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: true, cutout: '70%',
+        plugins: { legend: { display: false }, tooltip: { enabled: false }
+          // Use the plugin to draw center text
+          // We need to draw the rate at center
+        }
+      },
+      plugins: [{
+        id: 'centerText',
+        afterDraw(chart) {
+          const { ctx, chartArea: { top, bottom, left, right } } = chart;
+          const centerX = (left + right) / 2;
+          const centerY = (top + bottom) / 2;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = 'bold 26px "PingFang SC","Microsoft YaHei",sans-serif';
+          ctx.fillStyle = textColor;
+          ctx.fillText(rawRate.toFixed(0) + '%', centerX, centerY - 7);
+          ctx.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText('达标率', centerX, centerY + 19);
+          ctx.restore();
+        }
+      }]
+    });
+    // 超额门店：弧上达标段显示真实达标率（如 113%），与中心数字一致
+    if (rawRate >= 100) chInst._pctLabel = { 0: rawRate.toFixed(0) + '%' };
+  });
+})();
+
+// ====== 预估当月业绩（原动物TOP8位置） ======
+(function() {
+  const total = DATA.total_amt;
+  const days = parseInt(DATA.date_range.end.split('-')[2], 10); // 当月截止日（start恒为1号）
+  const _e = DATA.date_range.end.split('-');
+  const DIM = new Date(+_e[0], +_e[1], 0).getDate();   // 当月自然天数（30/31）
+  const est = total / days * DIM;
+  const monthTarget = Object.values(STORE_TARGETS).reduce((a, b) => a + b, 0);
+  const pct = monthTarget > 0 ? (est / monthTarget * 100).toFixed(1) : '-';
+
+  document.getElementById('estTitle').textContent =
+    '预估当月业绩（' + days + '天累计 ÷ ' + days + '天 × ' + DIM + '天）';
+
+  document.getElementById('estKpiGrid').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">当前累计业绩</div><div class="kpi-value">${fmtW(total)}</div><div class="kpi-sub">${fmt(total)} 元</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">截止天数</div><div class="kpi-value">${days} 天</div><div class="kpi-sub">${DATA.date_range.start} — ${DATA.date_range.end}</div></div>
+    <div class="kpi-card green"><div class="kpi-label">预估当月业绩</div><div class="kpi-value">${fmtW(est)}</div><div class="kpi-sub">${fmtWan(total)} ÷ ${days}天 × ${DIM}天</div></div>
+  `;
+
+  document.getElementById('estNote').innerHTML =
+    '按当前日均业绩推算，全店当月预估约 <strong>' + fmtW(est) + '</strong>（' + fmt(Math.round(est)) + ' 元）；对比月度目标 <strong>' + fmtW(monthTarget) + '</strong>，预计整体达标率约 <strong>' + pct + '%</strong>。';
+
+  const tbody = document.getElementById('estBody');
+  DATA.store_rank.forEach(row => {
+    const tgt = STORE_TARGETS[row.门店] || 0;
+    const sEst = row.总实收额 / days * DIM;
+    const hasTgt = tgt > 0;
+    const sRate = hasTgt ? (sEst / tgt * 100) : 0;
+    const barColor = sRate >= 100 ? 'green' : 'red';
+    const trackClass = sRate >= 100 ? 'track-green' : 'track-red';
+    const barWidth = Math.min(sRate, 100);
+    const rateText = hasTgt ? sRate.toFixed(1) + '%' : '-';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${row.门店}</strong></td>
+      <td class="amount">${fmt(row.总实收额)}</td>
+      <td class="amount">${fmt(Math.round(sEst))}</td>
+      <td class="amount">${fmt(tgt)}</td>
+      <td class="rate-bar-cell">
+        ${hasTgt ? `<div class="rate-bar-bg ${trackClass}">
+          <div class="rate-bar-fill ${barColor}" style="width:${barWidth}%;"></div>
+          <div class="rate-bar-text">${rateText}</div>
+        </div>` : '-'}
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+})();
+
+// ====== STORE RANK TABLE ======
+(function() {
+  const catMap = getStoreCatMap();
+  const cats = ['门诊','化验','住院','手术','CT/MRI','X光/助扶费','B超'];
+  const tbody = document.getElementById('storeRankBody');
+  DATA.store_rank.forEach(row => {
+    const tr = document.createElement('tr');
+    const rankClass = row.排名 <= 3 ? ['rank-1','rank-2','rank-3'][row.排名-1] : 'rank-n';
+    const sc = catMap[row.门店] || {};
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${row.排名}</span></td>
+      <td><strong>${row.门店}</strong></td>
+      <td class="amount">${fmt(row.总实收额)}</td>
+      ${cats.map(c => `<td>${sc[c] ? fmt(sc[c]) : '-'}</td>`).join('')}
+    `;
+    tbody.appendChild(tr);
+  });
+})();
+
+// ====== STACKED BAR: Store Cat ======
+(function() {
+  const cats = ['门诊','化验','住院','手术','CT/MRI','X光/助扶费','B超'];
+  const stores = DATA.store_rank.map(r => r.门店);
+  const catMap = getStoreCatMap();
+  const datasets = cats.map((cat, i) => ({
+    label: cat,
+    data: stores.map(s => (catMap[s]||{})[cat] || 0),
+    backgroundColor: Object.values(CAT_COLORS)[i],
+    borderRadius: 4,
+    borderSkipped: false
+  }));
+  new Chart(document.getElementById('storeCatStack'), {
+    type: 'bar',
+    data: { labels: stores, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => fmtW(v) }, grid: { color: '#f1f5f9' } } }
+    }
+  });
+})();
+
+// ====== RADAR MINI CHARTS ======
+(function() {
+  const cats = ['门诊','化验','住院','手术','CT/MRI','X光/助扶费','B超'];
+  const catMap = getStoreCatMap();
+  const grid = document.getElementById('storeRadarGrid');
+  DATA.store_rank.forEach((row, idx) => {
+    const sc = catMap[row.门店] || {};
+    const total = Object.values(sc).reduce((a,b)=>a+b,0);
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#f8fafc;border-radius:12px;padding:16px;';
+    const canvas = document.createElement('canvas');
+    canvas.style.maxHeight = '160px';
+    div.innerHTML = `<div style="font-size:13px;font-weight:600;color:#1e293b;margin-bottom:10px;">${row.门店}</div>`;
+    div.appendChild(canvas);
+    grid.appendChild(div);
+    new Chart(canvas, {
+      type: 'radar',
+      data: {
+        labels: cats,
+        datasets: [{ data: cats.map(c => sc[c]||0), backgroundColor: STORE_COLORS[idx]+'33', borderColor: STORE_COLORS[idx], pointBackgroundColor: STORE_COLORS[idx], borderWidth: 2, pointRadius: 3 }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } } },
+        scales: { r: { ticks: { display: false }, grid: { color: '#e2e8f0' }, pointLabels: { font: { size: 10 } } } }
+      }
+    });
+  });
+})();
+
+// ====== DOCTOR TAB ======
+let docCurrentStore = '全部';
+
+function buildDocTable(filterStore) {
+  const tbody = document.getElementById('doctorTableBody');
+  tbody.innerHTML = '';
+  // Filter: only people with targets, optionally by store
+  let filtered = DATA.doctor_store.filter(r => {
+    if (!DOCTOR_TARGETS[r.开单人]) return false;
+    if (filterStore !== '全部' && !r.门店.includes(filterStore)) return false;
+    return true;
+  });
+  // Sort by total amount descending
+  filtered.sort((a, b) => b.金额 - a.金额);
+  
+  filtered.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    const target = DOCTOR_TARGETS[row.开单人] || 0;
+    const rate = target > 0 ? (row.金额 / target * 100) : 0;
+    const achieved = rate >= 100;
+    const barColor = achieved ? 'green' : 'red';
+    const trackClass = achieved ? 'track-green' : 'track-red';
+    const barWidth = Math.min(rate, 100);
+    const rateText = rate.toFixed(1) + '%';
+    const targetText = fmt(target);
+    const amtText = fmt(row.金额);
+    // For store display, if multiple stores, show all
+    const storeDisplay = row.门店;
+    
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+      <td>${storeDisplay}</td>
+      <td><strong>${row.开单人}</strong></td>
+      <td class="amount">${targetText}</td>
+      <td class="amount">${amtText}</td>
+      <td class="rate-bar-cell">
+        <div class="rate-bar-bg ${trackClass}">
+          <div class="rate-bar-fill ${barColor}" style="width:${barWidth}%;"></div>
+          <div class="rate-bar-text">${rateText}</div>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  // Update title
+  document.getElementById('docTableTitle').textContent = '开单人业绩达标率（' + filterStore + '）· 共 ' + filtered.length + ' 人';
+  return filtered;
+}
+
+(function() {
+  const selector = document.getElementById('docStoreSelector');
+  const stores = ['全部', ...DATA.store_rank.map(r => r.门店)];
+  stores.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'store-btn' + (s === '全部' ? ' active' : '');
+    btn.textContent = s;
+    btn.onclick = () => {
+      document.querySelectorAll('.store-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      docCurrentStore = s;
+      buildDocTable(s);
+    };
+    selector.appendChild(btn);
+  });
+  buildDocTable('全部');
+})();
+
+// ====== CASE ANALYSIS ======
+(function() {
+  const totalCase = DATA.case_total || 0;
+  const totalAmt = DATA.total_amt;
+  const aov = totalCase > 0 ? totalAmt / totalCase : 0;
+  const days = parseInt(DATA.date_range.end.split('-')[2], 10);
+  document.getElementById('caseKpiGrid').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">总病例数</div><div class="kpi-value">${totalCase.toLocaleString()}</div><div class="kpi-sub">电话|宠物昵称去重</div></div>
+    <div class="kpi-card green"><div class="kpi-label">总平均客单价</div><div class="kpi-value">${fmt(aov)}</div><div class="kpi-sub">${fmt(totalAmt)} ÷ ${totalCase.toLocaleString()}例</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">总实收额</div><div class="kpi-value">${fmtW(totalAmt)}</div><div class="kpi-sub">${fmt(totalAmt)}元</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">数据跨度</div><div class="kpi-value">${days} 天</div><div class="kpi-sub">${DATA.date_range.start} — ${DATA.date_range.end}</div></div>
+  `;
+  const amtByStore = {};
+  DATA.store_rank.forEach(r => { amtByStore[r.门店] = r.总实收额; });
+  const rows = (DATA.case_by_store || []).map(c => ({
+    门店: c.门店, 病例数: c.病例数, 总实收额: amtByStore[c.门店] || 0
+  })).sort((a, b) => b.病例数 - a.病例数);
+  const tbody = document.getElementById('caseBody');
+  rows.forEach((r, i) => {
+    const aovS = r.病例数 > 0 ? r.总实收额 / r.病例数 : 0;
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+      <td><strong>${r.门店}</strong></td>
+      <td>${r.病例数.toLocaleString()}</td>
+      <td class="amount">${fmt(r.总实收额)}</td>
+      <td class="amount">${fmt(aovS)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  new Chart(document.getElementById('caseBar'), {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.门店),
+      datasets: [{ data: rows.map(r => r.病例数), backgroundColor: '#6366f1', borderRadius: 8, borderSkipped: false }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.x + ' 例' } } },
+      scales: { x: { min: 0, max: 800, ticks: { stepSize: 100, callback: v => v + ' 例' }, grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
+    }
+  });
+})();
+
+
+// ====== DOCTOR CASE ANALYSIS ======
+let docCaseChart = null;
+function buildDocCaseTable(filterStore) {
+  let rows;
+  if (filterStore === '全部') {
+    rows = (DATA.doctor_case_total || []).map(d => ({ 门店: d.门店, 开单人: d.开单人, 病例数: d.病例数 }));
+  } else {
+    rows = (DATA.doctor_case || [])
+      .filter(r => r.门店 === filterStore)
+      .map(r => ({ 门店: r.门店, 开单人: r.开单人, 病例数: r.病例数 }));
+  }
+  // 只保留有业绩目标的医生（回访账号/无目标人员不统计）
+  rows = rows.filter(r => DOCTOR_TARGETS[r.开单人]);
+  rows.sort((a, b) => b.病例数 - a.病例数);
+  const tbody = document.getElementById('docCaseBody');
+  tbody.innerHTML = '';
+  rows.forEach((r, i) => {
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+      <td><strong>${r.门店}</strong></td>
+      <td>${r.开单人}</td>
+      <td>${r.病例数.toLocaleString()}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  const totalCases = rows.reduce((a, b) => a + b.病例数, 0);
+  document.getElementById('docCaseTableTitle').textContent = '医生病例量（' + filterStore + '）· 共 ' + rows.length + ' 人';
+  document.getElementById('docCaseKpiGrid').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">医生人数</div><div class="kpi-value">${rows.length}</div><div class="kpi-sub">${filterStore}</div></div>
+    <div class="kpi-card green"><div class="kpi-label">总病例数</div><div class="kpi-value">${totalCases.toLocaleString()}</div><div class="kpi-sub">电话|宠物昵称去重</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">数据跨度</div><div class="kpi-value">${parseInt(DATA.date_range.end.split('-')[2], 10)} 天</div><div class="kpi-sub">${DATA.date_range.start} — ${DATA.date_range.end}</div></div>
+  `;
+  const top = rows.slice(0, 15).slice().reverse();
+  if (docCaseChart) docCaseChart.destroy();
+  docCaseChart = new Chart(document.getElementById('docCaseBar'), {
+    type: 'bar',
+    data: {
+      labels: top.map(r => r.开单人),
+      datasets: [{ data: top.map(r => r.病例数), backgroundColor: '#6366f1', borderRadius: 8, borderSkipped: false }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.x + ' 例' } } },
+      scales: { x: { ticks: { callback: v => v + ' 例' }, grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
+    }
+  });
+}
+(function() {
+  const selector = document.getElementById('docCaseStoreSelector');
+  const stores = ['全部', ...DATA.store_rank.map(r => r.门店)];
+  stores.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'store-btn' + (s === '全部' ? ' active' : '');
+    btn.textContent = s;
+    btn.onclick = () => {
+      document.querySelectorAll('#docCaseStoreSelector .store-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      buildDocCaseTable(s);
+    };
+    selector.appendChild(btn);
+  });
+  buildDocCaseTable('全部');
+})();
+</script>
+
+</div><!-- /mainContent -->
+
+<script>
+(function(){
+  var pw = 'leader123';
+  var overlay = document.getElementById('pwOverlay');
+  var input = document.getElementById('pwInput');
+  var btn = document.getElementById('pwBtn');
+  var err = document.getElementById('pwError');
+  var main = document.getElementById('mainContent');
+
+  function check(){
+    if (input.value === pw) {
+      overlay.style.display = 'none';
+      main.style.display = 'block';
+      // 内容由 display:none 变为可见后，必须通知图表重新测量尺寸，否则画布会停在 0×0 变空白
+      window.dispatchEvent(new Event('resize'));
+      setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 300);
+    } else {
+      err.style.display = 'block';
+      input.value = '';
+      input.focus();
+    }
+  }
+  btn.addEventListener('click', check);
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter') check(); });
+})();
+</script>
+</body>
+</html>
