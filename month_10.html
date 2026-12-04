@@ -218,6 +218,7 @@
     <a class="mp-btn" href="month_09.html">9月</a>
     <a class="mp-btn on" href="month_10.html">10月</a>
     <a class="mp-btn" href="month_11.html">11月</a>
+    <a class="mp-btn" href="month_12.html">12月</a>
     </div>
   </div>
   <div class="date-badge">📅 整月 · 截止 2026年10月31日</div>
@@ -2657,6 +2658,10 @@ function getStoreBillsMap() {
 (function() {
   const stores = DATA.store_rank.map(r => r.门店);
   const amts = DATA.store_rank.map(r => r.总实收额);
+  const _mx = Math.max.apply(null, amts.concat([0]));
+  const _pow = Math.pow(10, Math.max(0, Math.floor(Math.log10(_mx || 1)) - 1));
+  const _step = Math.max(_pow, Math.ceil((_mx * 1.1 / 5) / _pow) * _pow);
+  const _xmax = Math.ceil((_mx * 1.1) / _step) * _step;
   new Chart(document.getElementById('storeRankBar'), {
     type: 'bar',
     data: {
@@ -2671,7 +2676,7 @@ function getStoreBillsMap() {
         datalabels: { display: false }
       },
       scales: {
-        x: { min: 0, max: 1100000, ticks: { stepSize: 200000, callback: v => fmtW(v), font: { size: 12 } }, grid: { color: '#f1f5f9' } },
+        x: { min: 0, max: _xmax, ticks: { stepSize: _step, callback: v => fmtW(v), font: { size: 12 } }, grid: { color: '#f1f5f9' } },
         y: { ticks: { font: { size: 13, weight: '600' }, color: '#334155' }, grid: { display: false } }
       }
     }
